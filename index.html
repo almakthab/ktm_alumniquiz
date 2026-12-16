@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KTM College Karuvarakundu Alumni - World Arabic Day Quiz</title>
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Malayalam:wght@400;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0f5132;
+      --secondary: #198754;
+      --accent: #d4af37;
+      --bg: #f4f7f6;
+      --card: #ffffff;
+    }
+    body {
+      font-family: 'Anek Malayalam', 'Poppins', sans-serif;
+      background-color: var(--bg);
+      margin: 0;
+      padding: 0;
+      color: #222;
+    }
+    .header {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: white;
+      text-align: center;
+      padding: 25px 15px;
+      border-bottom: 4px solid var(--accent);
+    }
+    .header h1 { margin: 0; font-size: 1.5rem; }
+    .header p { margin: 5px 0 0; font-size: 0.95rem; opacity: 0.9; }
+    .container {
+      max-width: 750px;
+      margin: 20px auto;
+      padding: 0 15px 40px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    }
+    .q-title { font-weight: 700; font-size: 1.1rem; margin-bottom: 12px; color: var(--primary); }
+    .option-label {
+      display: block;
+      padding: 10px 14px;
+      margin: 8px 0;
+      border: 1.5px solid #dce4e0;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .option-label:hover { background-color: #eef7f2; border-color: var(--secondary); }
+    .option-label input { margin-right: 10px; transform: scale(1.2); }
+    .form-group { margin-bottom: 15px; }
+    .form-group label { display: block; font-weight: 600; margin-bottom: 6px; }
+    .form-control {
+      width: 100%;
+      padding: 12px;
+      border: 1.5px solid #ccc;
+      border-radius: 8px;
+      font-size: 1rem;
+      box-sizing: border-box;
+      font-family: inherit;
+    }
+    .btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 14px 24px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      width: 100%;
+      font-family: inherit;
+    }
+    .btn:hover { background: var(--secondary); }
+    .btn:disabled { background: #999; cursor: not-allowed; }
+    .btn-gold { background: #b8860b; margin-top: 10px; }
+    .hidden { display: none; }
+    .ans-box {
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      border-left: 5px solid #ccc;
+      background: #fafafa;
+    }
+    .ans-correct { border-left-color: #198754; background: #e8f5e9; }
+    .ans-wrong { border-left-color: #dc3545; background: #ffebee; }
+    canvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+      margin-top: 15px;
+    }
+    .loader { text-align: center; padding: 40px; font-size: 1.2rem; font-weight: 600; }
+    .error-box { background: #ffebee; color: #b71c1c; padding: 15px; border-radius: 8px; border: 1px solid #f5c6cb; text-align: center; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>KTM കോളേജ് കരുവാരകുണ്ട് അലുംനി അസോസിയേഷൻ</h1>
+    <p>ഡിസംബർ 18 - ലോക അറബിക് ദിന ക്വിസ് മത്സരം</p>
+  </div>
+
+  <div class="container">
+    <div id="loader" class="loader">ലോഡ് ചെയ്യുന്നു... ദയവായി കാത്തിരിക്കുക...</div>
+    <div id="errorBox" class="error-box hidden"></div>
+
+    <!-- SECTION 1: QUIZ FORM -->
+    <div id="quizSection" class="hidden">
+      <form id="quizForm">
+        <div id="questionsContainer"></div>
+
+        <div class="card" style="border-top: 4px solid var(--primary);">
+          <h3 style="margin-top:0; color:var(--primary);">മത്സരാർത്ഥിയുടെ വിവരങ്ങൾ</h3>
+          <div class="form-group">
+            <label>പേര് (Name) *</label>
+            <input type="text" id="userName" class="form-control" required placeholder="നിങ്ങളുടെ മുഴുവൻ പേര് നൽകുക">
+          </div>
+          <div class="form-group">
+            <label>സ്ഥലം (Place) *</label>
+            <input type="text" id="userPlace" class="form-control" required placeholder="സ്ഥലം നൽകുക">
+          </div>
+          <div class="form-group">
+            <label>ജില്ല (District) *</label>
+            <select id="userDistrict" class="form-control" required>
+              <option value="">ജില്ല തിരഞ്ഞെടുക്കുക</option>
+              <option value="Malappuram">മലപ്പുറം (Malappuram)</option>
+              <option value="Kozhikode">കോഴിക്കോട് (Kozhikode)</option>
+              <option value="Palakkad">പാലക്കാട് (Palakkad)</option>
+              <option value="Wayanad">വയനാട് (Wayanad)</option>
+              <option value="Kannur">കണ്ണൂർ (Kannur)</option>
+              <option value="Kasaragod">കാസർഗോഡ് (Kasaragod)</option>
+              <option value="Thrissur">തൃശ്ശൂർ (Thrissur)</option>
+              <option value="Ernakulam">എറണാകുളം (Ernakulam)</option>
+              <option value="Idukki">ഇടുക്കി (Idukki)</option>
+              <option value="Kottayam">കോട്ടയം (Kottayam)</option>
+              <option value="Alappuzha">ആലപ്പുഴ (Alappuzha)</option>
+              <option value="Pathanamthitta">പത്തനംതിട്ട (Pathanamthitta)</option>
+              <option value="Kollam">കൊല്ലം (Kollam)</option>
+              <option value="Thiruvananthapuram">തിരുവനന്തപുരം (Thiruvananthapuram)</option>
+              <option value="Other">മറ്റുള്ളവ (Other)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>മൊബൈൽ നമ്പർ (Mobile Number) *</label>
+            <input type="tel" id="userMobile" class="form-control" required pattern="[0-9]{10}" placeholder="10 അക്ക മൊബൈൽ നമ്പർ നൽകുക">
+          </div>
+          <button type="submit" id="submitBtn" class="btn">ഉത്തരങ്ങൾ സമർപ്പിക്കുക (Submit)</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Submission Success Message -->
+    <div id="submittedMessage" class="card hidden" style="text-align:center; padding:30px;">
+      <h2 style="color:var(--secondary);">നന്ദി!</h2>
+      <p id="msgText" style="font-size:1.1rem; line-height:1.6;"></p>
+    </div>
+
+    <!-- SECTION 2: RESULT & CERTIFICATE -->
+    <div id="resultSection" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0; color:var(--primary);">മത്സരഫലവും സർട്ടിഫിക്കറ്റും</h3>
+        <p>മത്സരം അവസാനിച്ചിരിക്കുന്നു. നിങ്ങളുടെ സ്കോർ, ശരിയുത്തരങ്ങൾ, സർട്ടിഫിക്കറ്റ് എന്നിവ ലഭിക്കുന്നതിനായി മത്സരത്തിൽ നൽകിയ മൊബൈൽ നമ്പർ താഴെ നൽകുക.</p>
+        <div class="form-group">
+          <input type="tel" id="searchMobile" class="form-control" placeholder="10 അക്ക മൊബൈൽ നമ്പർ നൽകുക">
+        </div>
+        <button onclick="fetchResult()" id="searchBtn" class="btn">ഫലം പരിശോധിക്കുക</button>
+      </div>
+
+      <div id="resultOutput" class="hidden">
+        <div class="card" style="text-align:center; border-top:4px solid var(--accent);">
+          <h2 id="resName" style="margin-bottom:5px;"></h2>
+          <p id="resDetails" style="color:#555; margin-top:0;"></p>
+          <div style="font-size:1.3rem; font-weight:700; color:var(--primary); margin:15px 0;">
+            ആകെ സ്കോർ: <span id="resScore"></span> / 100 | ഗ്രേഡ്: <span id="resGrade"></span>
+          </div>
+          <div id="resPositionBox" class="hidden" style="background:#fff3cd; color:#856404; padding:8px; border-radius:6px; font-weight:700; margin-bottom:15px;">
+            സ്ഥാനം (Place): <span id="resPosition"></span>
+          </div>
+
+          <div style="background:#f9f9f9; padding:15px; border-radius:8px; margin-top:15px;">
+            <label style="font-weight:600; display:block; margin-bottom:8px;">സർട്ടിഫിക്കറ്റിൽ ചേർക്കാൻ നിങ്ങളുടെ ഫോട്ടോ തിരഞ്ഞെടുക്കുക:</label>
+            <input type="file" id="photoUpload" accept="image/*" class="form-control" onchange="previewPhoto(event)">
+            <button onclick="generateCertificate()" class="btn btn-gold">സർട്ടിഫിക്കറ്റ് തയ്യാറാക്കുക</button>
+            
+            <div id="canvasWrapper" class="hidden">
+              <canvas id="certCanvas" width="1080" height="1350"></canvas>
+              <button onclick="downloadCertificate()" class="btn" style="margin-top:12px;">സർട്ടിഫിക്കറ്റ് ഡൗൺലോഡ് ചെയ്യുക (PNG)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="color:var(--primary); margin-top:0;">ചോദ്യങ്ങളും ശരിയുത്തരങ്ങളും</h3>
+          <div id="answersList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 1. നിങ്ങളുടെ Google Apps Script Web App URL താഴെ നൽകുക:
+    const SCRIPT_URL = "YOUR_APPS_SCRIPT_WEB_APP_URL"; 
+    
+    // 2. നിങ്ങളുടെ സർട്ടിഫിക്കറ്റ് ഇമേജ് ലിങ്ക് താഴെ നൽകുക:
+    const CERT_TEMPLATE_URL = "YOUR_CERTIFICATE_IMAGE_LINK_HERE"; 
+
+    let currentParticipant = null;
+    let uploadedUserImg = null;
+
+    function showError(msg) {
+      document.getElementById('loader').classList.add('hidden');
+      const errBox = document.getElementById('errorBox');
+      errBox.innerText = msg;
+      errBox.classList.remove('hidden');
+    }
+
+    window.onload = async function() {
+      if (!SCRIPT_URL || SCRIPT_URL === "YOUR_APPS_SCRIPT_WEB_APP_URL") {
+        showError("index.html കോഡിൽ SCRIPT_URL നൽകാൻ മറന്നിരിക്കുന്നു.");
+        return;
+      }
+
+      try {
+        const response = await fetch(`${SCRIPT_URL}?action=getQuizData`);
+        const data = await response.json();
+        initApp(data);
+      } catch (err) {
+        showError("ഡാറ്റ ലോഡ് ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു: " + err.message);
+      }
+    };
+
+    function initApp(data) {
+      document.getElementById('loader').classList.add('hidden');
+      if (!data || !data.success) {
+        showError(data ? data.message : "ഡാറ്റ ലഭിക്കുന്നതിൽ തടസ്സം നേരിട്ടു.");
+        return;
+      }
+
+      if (data.status === "CLOSED") {
+        document.getElementById('resultSection').classList.remove('hidden');
+      } else {
+        document.getElementById('quizSection').classList.remove('hidden');
+        renderQuestions(data.questions);
+      }
+    }
+
+    function renderQuestions(questions) {
+      const container = document.getElementById('questionsContainer');
+      container.innerHTML = "";
+      if (!questions || questions.length === 0) {
+        container.innerHTML = "<div class='card'>ചോദ്യങ്ങളൊന്നും കണ്ടെത്താനായില്ല. Sheet1 പരിശോധിക്കുക.</div>";
+        return;
+      }
+
+      questions.forEach((q) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        const title = document.createElement('div');
+        title.className = 'q-title';
+        title.textContent = `${q.slNo}. ${q.question}`;
+        card.appendChild(title);
+
+        [q.optA, q.optB, q.optC, q.optD].forEach((optText, idx) => {
+          if (!optText) return;
+          const label = document.createElement('label');
+          label.className = 'option-label';
+
+          const radio = document.createElement('input');
+          radio.type = 'radio';
+          radio.name = `q_${q.slNo}`;
+          radio.value = optText;
+          if (idx === 0) radio.required = true;
+
+          label.appendChild(radio);
+          label.appendChild(document.createTextNode(" " + optText));
+          card.appendChild(label);
+        });
+
+        container.appendChild(card);
+      });
+    }
+
+    document.getElementById('quizForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.innerText = "സമർപ്പിക്കുന്നു... കാത്തിരിക്കുക...";
+
+      const answers = {};
+      const radios = document.querySelectorAll('input[type="radio"]:checked');
+      radios.forEach(r => {
+        const qNo = r.name.replace('q_', '');
+        answers[qNo] = r.value;
+      });
+
+      const payload = {
+        name: document.getElementById('userName').value,
+        place: document.getElementById('userPlace').value,
+        district: document.getElementById('userDistrict').value,
+        mobile: document.getElementById('userMobile').value,
+        answers: answers
+      };
+
+      try {
+        const response = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        const res = await response.json();
+
+        if (res.success) {
+          document.getElementById('quizSection').classList.add('hidden');
+          document.getElementById('submittedMessage').classList.remove('hidden');
+          document.getElementById('msgText').innerText = res.message;
+        } else {
+          alert(res.message);
+          btn.disabled = false;
+          btn.innerText = "ഉത്തരങ്ങൾ സമർപ്പിക്കുക (Submit)";
+        }
+      } catch (err) {
+        alert("Submit ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു: " + err.message);
+        btn.disabled = false;
+        btn.innerText = "ഉത്തരങ്ങൾ സമർപ്പിക്കുക (Submit)";
+      }
+    });
+
+    async function fetchResult() {
+      const mobile = document.getElementById('searchMobile').value.trim();
+      if (!mobile) { alert("ദയവായി മൊബൈൽ നമ്പർ നൽകുക."); return; }
+
+      const btn = document.getElementById('searchBtn');
+      btn.disabled = true;
+      btn.innerText = "പരിശോധിക്കുന്നു...";
+
+      try {
+        const response = await fetch(`${SCRIPT_URL}?action=checkResult&mobile=${encodeURIComponent(mobile)}`);
+        const res = await response.json();
+
+        btn.disabled = false;
+        btn.innerText = "ഫലം പരിശോധിക്കുക";
+
+        if (!res.success) {
+          alert(res.message);
+          return;
+        }
+
+        currentParticipant = res.participant;
+        document.getElementById('resultOutput').classList.remove('hidden');
+        document.getElementById('resName').innerText = currentParticipant.name;
+        document.getElementById('resDetails').innerText = `${currentParticipant.place}, ${currentParticipant.district}`;
+        document.getElementById('resScore').innerText = currentParticipant.score;
+        document.getElementById('resGrade').innerText = currentParticipant.grade;
+
+        if (currentParticipant.position !== "") {
+          document.getElementById('resPositionBox').classList.remove('hidden');
+          document.getElementById('resPosition').innerText = currentParticipant.position;
+        } else {
+          document.getElementById('resPositionBox').classList.add('hidden');
+        }
+
+        const ansList = document.getElementById('answersList');
+        ansList.innerHTML = "";
+        res.answerKey.forEach(item => {
+          const isCorrect = item.userAnswer === item.correctAnswer;
+          const div = document.createElement('div');
+          div.className = `ans-box ${isCorrect ? 'ans-correct' : 'ans-wrong'}`;
+          div.innerHTML = `
+            <strong>${item.slNo}. ${item.question}</strong><br>
+            നിങ്ങളുടെ ഉത്തരം: <b>${item.userAnswer}</b> ${isCorrect ? '✅' : '❌'}<br>
+            ശരിയുത്തരം: <b style="color:#0f5132;">${item.correctAnswer}</b>
+          `;
+          ansList.appendChild(div);
+        });
+      } catch (err) {
+        btn.disabled = false;
+        btn.innerText = "ഫലം പരിശോധിക്കുക";
+        alert("Error: " + err.message);
+      }
+    }
+
+    function previewPhoto(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() { uploadedUserImg = img; };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function generateCertificate() {
+      if (!uploadedUserImg) {
+        alert("ദയവായി ആദ്യം നിങ്ങളുടെ ഫോട്ടോ തിരഞ്ഞെടുക്കുക.");
+        return;
+      }
+      if (!currentParticipant) return;
+
+      const canvas = document.getElementById('certCanvas');
+      const ctx = canvas.getContext('2d');
+      const template = new Image();
+      template.crossOrigin = "Anonymous";
+      template.src = CERT_TEMPLATE_URL;
+
+      template.onload = function() {
+        canvas.width = template.width;
+        canvas.height = template.height;
+        ctx.drawImage(template, 0, 0);
+
+        const photoX = canvas.width * 0.38;
+        const photoY = canvas.height * 0.35;
+        const photoW = canvas.width * 0.24;
+        const photoH = photoW * 1.15;
+        ctx.drawImage(uploadedUserImg, photoX, photoY, photoW, photoH);
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#111111";
+        
+        ctx.font = "bold 42px 'Poppins', sans-serif";
+        ctx.fillText(currentParticipant.name.toUpperCase(), canvas.width / 2, canvas.height * 0.65);
+
+        ctx.font = "600 30px 'Poppins', sans-serif";
+        ctx.fillStyle = "#333333";
+        ctx.fillText(`${currentParticipant.place}, ${currentParticipant.district}`, canvas.width / 2, canvas.height * 0.69);
+
+        ctx.font = "bold 36px 'Poppins', sans-serif";
+        ctx.fillStyle = "#0f5132";
+        ctx.fillText(`Grade: ${currentParticipant.grade}`, canvas.width / 2, canvas.height * 0.74);
+
+        if (currentParticipant.position && currentParticipant.position !== "") {
+          ctx.font = "bold 38px 'Poppins', sans-serif";
+          ctx.fillStyle = "#b8860b";
+          ctx.fillText(`Position: ${currentParticipant.position}`, canvas.width / 2, canvas.height * 0.79);
+        }
+
+        document.getElementById('canvasWrapper').classList.remove('hidden');
+      };
+
+      template.onerror = function() {
+        alert("സർട്ടിഫിക്കറ്റ് ഇമേജ് ലോഡ് ചെയ്യാൻ സാധിച്ചില്ല. CERT_TEMPLATE_URL ശരിയാണോ എന്ന് പരിശോധിക്കുക.");
+      };
+    }
+
+    function downloadCertificate() {
+      const canvas = document.getElementById('certCanvas');
+      const link = document.createElement('a');
+      link.download = `${currentParticipant.name}_Arabic_Day_Certificate.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }
+  </script>
+</body>
+</html>
