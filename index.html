@@ -98,6 +98,23 @@
     }
     .loader { text-align: center; padding: 40px; font-size: 1.2rem; font-weight: 600; }
     .error-box { background: #ffebee; color: #b71c1c; padding: 15px; border-radius: 8px; border: 1px solid #f5c6cb; text-align: center; }
+    .not-started-box {
+      text-align: center;
+      padding: 40px 20px;
+      border-top: 5px solid var(--accent);
+    }
+    .not-started-box h2 {
+      color: var(--primary);
+      margin-top: 0;
+      font-size: 1.4rem;
+    }
+    .not-started-box p {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #333;
+      line-height: 1.7;
+      margin-bottom: 0;
+    }
   </style>
 </head>
 <body>
@@ -111,6 +128,12 @@
     <div id="loader" class="loader">ലോഡ് ചെയ്യുന്നു... ദയവായി കാത്തിരിക്കുക...</div>
     <div id="errorBox" class="error-box hidden"></div>
 
+    <!-- SECTION 0: NOT STARTED MESSAGE -->
+    <div id="notStartedSection" class="card not-started-box hidden">
+      <h2>ക്വിസ് മത്സരം</h2>
+      <p id="notStartedText">19/12/2026 ന് ശനിയാഴ്ച വൈകു. 7 മണിക്ക് ഈ ലിങ്കിൽ ചോദ്യങ്ങൾ ലഭ്യമാകുന്നതാണ്</p>
+    </div>
+
     <!-- SECTION 1: QUIZ FORM -->
     <div id="quizSection" class="hidden">
       <form id="quizForm">
@@ -119,36 +142,36 @@
         <div class="card" style="border-top: 4px solid var(--primary);">
           <h3 style="margin-top:0; color:var(--primary);">മത്സരാർത്ഥിയുടെ വിവരങ്ങൾ</h3>
           <div class="form-group">
-            <label>പേര് (Name) *</label>
+            <label>Name : (in English) *</label>
             <input type="text" id="userName" class="form-control" required placeholder="നിങ്ങളുടെ മുഴുവൻ പേര് നൽകുക">
           </div>
           <div class="form-group">
-            <label>സ്ഥലം (Place) *</label>
+            <label>Place : (in English) *</label>
             <input type="text" id="userPlace" class="form-control" required placeholder="സ്ഥലം നൽകുക">
           </div>
           <div class="form-group">
-            <label>ജില്ല (District) *</label>
+            <label>District *</label>
             <select id="userDistrict" class="form-control" required>
               <option value="">ജില്ല തിരഞ്ഞെടുക്കുക</option>
-              <option value="Malappuram">മലപ്പുറം (Malappuram)</option>
-              <option value="Kozhikode">കോഴിക്കോട് (Kozhikode)</option>
-              <option value="Palakkad">പാലക്കാട് (Palakkad)</option>
-              <option value="Wayanad">വയനാട് (Wayanad)</option>
-              <option value="Kannur">കണ്ണൂർ (Kannur)</option>
-              <option value="Kasaragod">കാസർഗോഡ് (Kasaragod)</option>
-              <option value="Thrissur">തൃശ്ശൂർ (Thrissur)</option>
-              <option value="Ernakulam">എറണാകുളം (Ernakulam)</option>
-              <option value="Idukki">ഇടുക്കി (Idukki)</option>
-              <option value="Kottayam">കോട്ടയം (Kottayam)</option>
-              <option value="Alappuzha">ആലപ്പുഴ (Alappuzha)</option>
-              <option value="Pathanamthitta">പത്തനംതിട്ട (Pathanamthitta)</option>
-              <option value="Kollam">കൊല്ലം (Kollam)</option>
-              <option value="Thiruvananthapuram">തിരുവനന്തപുരം (Thiruvananthapuram)</option>
-              <option value="Other">മറ്റുള്ളവ (Other)</option>
+              <option value="Malappuram">Malappuram</option>
+              <option value="Kozhikode">Kozhikode</option>
+              <option value="Palakkad">Palakkad</option>
+              <option value="Wayanad">Wayanad</option>
+              <option value="Kannur">Kannur</option>
+              <option value="Kasaragod">Kasaragod</option>
+              <option value="Thrissur">Thrissur</option>
+              <option value="Ernakulam">Ernakulam</option>
+              <option value="Idukki">Idukki</option>
+              <option value="Kottayam">Kottayam</option>
+              <option value="Alappuzha">Alappuzha</option>
+              <option value="Pathanamthitta">Pathanamthitta</option>
+              <option value="Kollam">Kollam</option>
+              <option value="Thiruvananthapuram">Thiruvananthapuram</option>
+              <option value="Other">Other</option>
             </select>
           </div>
           <div class="form-group">
-            <label>മൊബൈൽ നമ്പർ (Mobile Number) *</label>
+            <label>Mobile Number: *</label>
             <input type="tel" id="userMobile" class="form-control" required pattern="[0-9]{10}" placeholder="10 അക്ക മൊബൈൽ നമ്പർ നൽകുക">
           </div>
           <button type="submit" id="submitBtn" class="btn">ഉത്തരങ്ങൾ സമർപ്പിക്കുക (Submit)</button>
@@ -208,7 +231,7 @@
     // 1. Google Apps Script Web App URL:
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx4YMeCYkSCBKmeS981r9ErKGEjESWf6PloytzZp3EqG4lWIsdKZ38KxazQcQzBcXpL/exec"; 
     
-    // 2. GitHub Raw Certificate Image URL (CORS സപ്പോർട്ട് ഉള്ള നേരിട്ടുള്ള ലിങ്ക്):
+    // 2. GitHub Raw Certificate Image URL:
     const CERT_TEMPLATE_URL = "https://raw.githubusercontent.com/almakthab/ktm_alumniquiz/main/certificate.jpg"; 
 
     let currentParticipant = null;
@@ -243,7 +266,10 @@
         return;
       }
 
-      if (data.status === "CLOSED") {
+      if (data.status === "NOT START") {
+        document.getElementById('notStartedText').innerText = data.message || "19/12/2026 ന് വെള്ളിയാഴ്ച വൈകു. 7 മണിക്ക് ഈ ലിങ്കിൽ ചോദ്യങ്ങൾ ലഭ്യമാകുന്നതാണ്";
+        document.getElementById('notStartedSection').classList.remove('hidden');
+      } else if (data.status === "CLOSED") {
         document.getElementById('resultSection').classList.remove('hidden');
       } else {
         document.getElementById('quizSection').classList.remove('hidden');
