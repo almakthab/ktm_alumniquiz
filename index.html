@@ -205,11 +205,11 @@
   </div>
 
   <script>
-    // 1. നിങ്ങളുടെ Google Apps Script Web App URL താഴെ നൽകുക:
+    // 1. Google Apps Script Web App URL:
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx4YMeCYkSCBKmeS981r9ErKGEjESWf6PloytzZp3EqG4lWIsdKZ38KxazQcQzBcXpL/exec"; 
     
-    // 2. നിങ്ങളുടെ സർട്ടിഫിക്കറ്റ് ഇമേജ് ലിങ്ക് താഴെ നൽകുക:
-    const CERT_TEMPLATE_URL = "https://github.com/almakthab/ktm_alumniquiz/blob/main/certificate.jpg"; 
+    // 2. GitHub Raw Certificate Image URL (CORS സപ്പോർട്ട് ഉള്ള നേരിട്ടുള്ള ലിങ്ക്):
+    const CERT_TEMPLATE_URL = "https://raw.githubusercontent.com/almakthab/ktm_alumniquiz/main/certificate.jpg"; 
 
     let currentParticipant = null;
     let uploadedUserImg = null;
@@ -416,30 +416,34 @@
         canvas.height = template.height;
         ctx.drawImage(template, 0, 0);
 
+        // 1. ഫോട്ടോ വരയ്ക്കുന്നു
         const photoX = canvas.width * 0.38;
         const photoY = canvas.height * 0.35;
         const photoW = canvas.width * 0.24;
         const photoH = photoW * 1.15;
         ctx.drawImage(uploadedUserImg, photoX, photoY, photoW, photoH);
 
+        // 2. പേര്, സ്ഥലം, ജില്ല
         ctx.textAlign = "center";
         ctx.fillStyle = "#111111";
         
-        ctx.font = "bold 42px 'Poppins', sans-serif";
+        ctx.font = `bold ${Math.round(canvas.width * 0.038)}px 'Poppins', sans-serif`;
         ctx.fillText(currentParticipant.name.toUpperCase(), canvas.width / 2, canvas.height * 0.65);
 
-        ctx.font = "600 30px 'Poppins', sans-serif";
+        ctx.font = `600 ${Math.round(canvas.width * 0.026)}px 'Poppins', sans-serif`;
         ctx.fillStyle = "#333333";
         ctx.fillText(`${currentParticipant.place}, ${currentParticipant.district}`, canvas.width / 2, canvas.height * 0.69);
 
-        ctx.font = "bold 36px 'Poppins', sans-serif";
+        // 3. ഗ്രേഡ് (90+ A+, 70+ A)
+        ctx.font = `bold ${Math.round(canvas.width * 0.032)}px 'Poppins', sans-serif`;
         ctx.fillStyle = "#0f5132";
         ctx.fillText(`Grade: ${currentParticipant.grade}`, canvas.width / 2, canvas.height * 0.74);
 
+        // 4. Google Sheet-ൽ Place (Position) നൽകിയിട്ടുണ്ടെങ്കിൽ മാത്രം പ്രിന്റ് ചെയ്യുന്നു
         if (currentParticipant.position && currentParticipant.position !== "") {
-          ctx.font = "bold 38px 'Poppins', sans-serif";
+          ctx.font = `bold ${Math.round(canvas.width * 0.034)}px 'Poppins', sans-serif`;
           ctx.fillStyle = "#b8860b";
-          ctx.fillText(`Position: ${currentParticipant.position}`, canvas.width / 2, canvas.height * 0.79);
+          ctx.fillText(`Place: ${currentParticipant.position}`, canvas.width / 2, canvas.height * 0.79);
         }
 
         document.getElementById('canvasWrapper').classList.remove('hidden');
