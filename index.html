@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KTM College Karuvarakundu Alumni Forum - World Arabic Day Quiz</title>
   <link href="https://fonts.googleapis.com/css2?family=Anek+Malayalam:wght@400;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <!-- Cropper.js CSS -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" />
   <style>
     :root {
       --primary: #0f5132;
@@ -103,17 +105,20 @@
       padding: 40px 20px;
       border-top: 5px solid var(--accent);
     }
-    .not-started-box h2 {
-      color: var(--primary);
-      margin-top: 0;
-      font-size: 1.4rem;
+    .not-started-box h2 { color: var(--primary); margin-top: 0; font-size: 1.4rem; }
+    .not-started-box p { font-size: 1.2rem; font-weight: 600; color: #333; line-height: 1.7; margin-bottom: 0; }
+    
+    /* Cropper Modal Styles */
+    .crop-container {
+      max-height: 350px;
+      margin: 15px auto;
+      background: #eee;
+      border-radius: 8px;
+      overflow: hidden;
     }
-    .not-started-box p {
-      font-size: 1.2rem;
-      font-weight: 600;
-      color: #333;
-      line-height: 1.7;
-      margin-bottom: 0;
+    .crop-container img {
+      max-width: 100%;
+      display: block;
     }
   </style>
 </head>
@@ -209,8 +214,16 @@
 
           <div style="background:#f9f9f9; padding:15px; border-radius:8px; margin-top:15px;">
             <label style="font-weight:600; display:block; margin-bottom:8px;">സർട്ടിഫിക്കറ്റിൽ ചേർക്കാൻ നിങ്ങളുടെ ഫോട്ടോ തിരഞ്ഞെടുക്കുക:</label>
-            <input type="file" id="photoUpload" accept="image/*" class="form-control" onchange="previewPhoto(event)">
-            <button onclick="generateCertificate()" class="btn btn-gold">സർട്ടിഫിക്കറ്റ് തയ്യാറാക്കുക</button>
+            <input type="file" id="photoUpload" accept="image/*" class="form-control" onchange="initCropper(event)">
+            
+            <!-- Photo Cropper Box -->
+            <div id="cropBox" class="hidden">
+              <p style="font-size:0.9rem; color:#555; margin-top:10px;">ഫോട്ടോ ആവശ്യാനുസരണം Crop ചെയ്ത് ക്രമീകരിക്കുക:</p>
+              <div class="crop-container">
+                <img id="cropImage" src="" alt="Crop Preview">
+              </div>
+              <button type="button" onclick="applyCropAndGenerate()" class="btn btn-gold">Crop ചെയ്ത് സർട്ടിഫിക്കറ്റ് തയ്യാറാക്കുക</button>
+            </div>
             
             <div id="canvasWrapper" class="hidden">
               <canvas id="certCanvas" width="1080" height="1350"></canvas>
@@ -227,15 +240,31 @@
     </div>
   </div>
 
+  <!-- Cropper.js Script -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
   <script>
     // 1. Google Apps Script Web App URL:
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx4YMeCYkSCBKmeS981r9ErKGEjESWf6PloytzZp3EqG4lWIsdKZ38KxazQcQzBcXpL/exec"; 
     
-    // 2. GitHub Raw Certificate Image URL:
+    // 2. Certificate Image URL:
     const CERT_TEMPLATE_URL = "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEh7pasWRnjRuM_bpRIKMJ7H13ZnmyDSY6eiNu9IvlP1MNQkCSFQ7YA0LyFgHfPGc-NMSgNcWFIRtH6w2NwN7GX_5LIlhJHG5haw4XRq1E7h-Tz2PVRZfDzsg_qwjVtuuYNbWGGCY_wTPdQ0GGHlaxgNCxu14anbpZpBENIEgqZ5vRdqeYttxg9C7WNQokg/s1351/WhatsApp%20Image%202026-12-19%20at%208.02.25%20PM.jpeg"; 
 
+    // 3. സർട്ടിഫിക്കറ്റിലെ ഫോട്ടോയുടേയും ടെക്സ്റ്റുകളുടേയും സ്ഥാനം (%-ൽ) - ഇവിടെ മാറ്റിയാൽ മതി
+    const CERT_CONFIG = {
+      photoLeft: 40,    // ഫോട്ടോ ഇടതുവശത്ത് നിന്ന് (%)
+      photoTop: 40,     // ഫോട്ടോ മുകളിൽ നിന്ന് (%)
+      photoWidth: 20,   // ഫോട്ടോയുടെ വീതി (%)
+      nameLeft: 50,     // ടെക്സ്റ്റ് ഇടതുവശത്ത് നിന്ന് (50 = Center)
+      nameTop: 65,      // പേര് മുകളിൽ നിന്ന് (%)
+      detailsTop: 71,   // സ്ഥലം & ജില്ല മുകളിൽ നിന്ന് (%)
+      gradeTop: 75,     // ഗ്രേഡ് മുകളിൽ നിന്ന് (%)
+      posTop: 79        // സ്ഥാനം (Place) മുകളിൽ നിന്ന് (%)
+    };
+
     let currentParticipant = null;
-    let uploadedUserImg = null;
+    let cropper = null;
+    let croppedUserImg = null;
+    let loadedTemplateImg = null;
 
     function showError(msg) {
       document.getElementById('loader').classList.add('hidden');
@@ -412,72 +441,105 @@
       }
     }
 
-    function previewPhoto(event) {
+    // Initialize Cropper.js when photo is selected
+    function initCropper(event) {
       const file = event.target.files[0];
       if (!file) return;
+
       const reader = new FileReader();
       reader.onload = function(e) {
-        const img = new Image();
-        img.onload = function() { uploadedUserImg = img; };
+        const img = document.getElementById('cropImage');
         img.src = e.target.result;
+        document.getElementById('cropBox').classList.remove('hidden');
+        document.getElementById('canvasWrapper').classList.add('hidden');
+
+        if (cropper) {
+          cropper.destroy();
+        }
+
+        cropper = new Cropper(img, {
+          aspectRatio: 1 / 1.15, // സർട്ടിഫിക്കറ്റിലെ ഫോട്ടോയുടെ അനുപാതം
+          viewMode: 1,
+          autoCropArea: 0.9
+        });
       };
       reader.readAsDataURL(file);
     }
 
-    function generateCertificate() {
-      if (!uploadedUserImg) {
-        alert("ദയവായി ആദ്യം നിങ്ങളുടെ ഫോട്ടോ തിരഞ്ഞെടുക്കുക.");
-        return;
-      }
+    // Apply Crop and Load Certificate Template
+    function applyCropAndGenerate() {
+      if (!cropper) return;
       if (!currentParticipant) return;
+
+      const croppedCanvas = cropper.getCroppedCanvas({
+        width: 500,
+        height: 575
+      });
+
+      const img = new Image();
+      img.onload = function() {
+        croppedUserImg = img;
+        if (loadedTemplateImg) {
+          drawCertificate();
+        } else {
+          const template = new Image();
+          template.crossOrigin = "Anonymous";
+          template.src = CERT_TEMPLATE_URL;
+          template.onload = function() {
+            loadedTemplateImg = template;
+            drawCertificate();
+          };
+          template.onerror = function() {
+            alert("സർട്ടിഫിക്കറ്റ് ഇമേജ് ലോഡ് ചെയ്യാൻ സാധിച്ചില്ല. CERT_TEMPLATE_URL ശരിയാണോ എന്ന് പരിശോധിക്കുക.");
+          };
+        }
+      };
+      img.src = croppedCanvas.toDataURL('image/png');
+    }
+
+    // Draw Certificate using CERT_CONFIG values
+    function drawCertificate() {
+      if (!loadedTemplateImg || !croppedUserImg || !currentParticipant) return;
 
       const canvas = document.getElementById('certCanvas');
       const ctx = canvas.getContext('2d');
-      const template = new Image();
-      template.crossOrigin = "Anonymous";
-      template.src = CERT_TEMPLATE_URL;
 
-      template.onload = function() {
-        canvas.width = template.width;
-        canvas.height = template.height;
-        ctx.drawImage(template, 0, 0);
+      canvas.width = loadedTemplateImg.width;
+      canvas.height = loadedTemplateImg.height;
+      ctx.drawImage(loadedTemplateImg, 0, 0);
 
-        // 1. ഫോട്ടോ വരയ്ക്കുന്നു
-        const photoX = canvas.width * 0.38;
-        const photoY = canvas.height * 0.35;
-        const photoW = canvas.width * 0.24;
-        const photoH = photoW * 1.15;
-        ctx.drawImage(uploadedUserImg, photoX, photoY, photoW, photoH);
+      // 1. ഫോട്ടോ വരയ്ക്കുന്നു
+      const photoX = canvas.width * (CERT_CONFIG.photoLeft / 100);
+      const photoY = canvas.height * (CERT_CONFIG.photoTop / 100);
+      const photoW = canvas.width * (CERT_CONFIG.photoWidth / 100);
+      const photoH = photoW * 1.15;
+      ctx.drawImage(croppedUserImg, photoX, photoY, photoW, photoH);
 
-        // 2. പേര്, സ്ഥലം, ജില്ല
-        ctx.textAlign = "center";
-        ctx.fillStyle = "#111111";
-        
-        ctx.font = `bold ${Math.round(canvas.width * 0.038)}px 'Poppins', sans-serif`;
-        ctx.fillText(currentParticipant.name.toUpperCase(), canvas.width / 2, canvas.height * 0.65);
+      // 2. പേര്, സ്ഥലം, ജില്ല
+      const textX = canvas.width * (CERT_CONFIG.nameLeft / 100);
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#111111";
+      
+      ctx.font = `bold ${Math.round(canvas.width * 0.038)}px 'Poppins', sans-serif`;
+      ctx.fillText(currentParticipant.name.toUpperCase(), textX, canvas.height * (CERT_CONFIG.nameTop / 100));
 
-        ctx.font = `600 ${Math.round(canvas.width * 0.026)}px 'Poppins', sans-serif`;
-        ctx.fillStyle = "#333333";
-        ctx.fillText(`${currentParticipant.place}, ${currentParticipant.district}`, canvas.width / 2, canvas.height * 0.69);
+      ctx.font = `600 ${Math.round(canvas.width * 0.026)}px 'Poppins', sans-serif`;
+      ctx.fillStyle = "#333333";
+      ctx.fillText(`${currentParticipant.place}, ${currentParticipant.district}`, textX, canvas.height * (CERT_CONFIG.detailsTop / 100));
 
-        // 3. ഗ്രേഡ് (90+ A+, 70+ A)
-        ctx.font = `bold ${Math.round(canvas.width * 0.032)}px 'Poppins', sans-serif`;
-        ctx.fillStyle = "#0f5132";
-        ctx.fillText(`Grade: ${currentParticipant.grade}`, canvas.width / 2, canvas.height * 0.74);
+      // 3. ഗ്രേഡ്
+      ctx.font = `bold ${Math.round(canvas.width * 0.032)}px 'Poppins', sans-serif`;
+      ctx.fillStyle = "#0f5132";
+      ctx.fillText(`Grade: ${currentParticipant.grade}`, textX, canvas.height * (CERT_CONFIG.gradeTop / 100));
 
-        // 4. Google Sheet-ൽ Place (Position) നൽകിയിട്ടുണ്ടെങ്കിൽ മാത്രം പ്രിന്റ് ചെയ്യുന്നു
-        if (currentParticipant.position && currentParticipant.position !== "") {
-          ctx.font = `bold ${Math.round(canvas.width * 0.034)}px 'Poppins', sans-serif`;
-          ctx.fillStyle = "#b8860b";
-          ctx.fillText(`Place: ${currentParticipant.position}`, canvas.width / 2, canvas.height * 0.79);
-        }
+      // 4. സ്ഥാനം (Place) ഉണ്ടെങ്കിൽ മാത്രം
+      if (currentParticipant.position && currentParticipant.position !== "") {
+        ctx.font = `bold ${Math.round(canvas.width * 0.034)}px 'Poppins', sans-serif`;
+        ctx.fillStyle = "#b8860b";
+        ctx.fillText(`Place: ${currentParticipant.position}`, textX, canvas.height * (CERT_CONFIG.posTop / 100));
+      }
 
-        document.getElementById('canvasWrapper').classList.remove('hidden');
-      };
-
-      template.onerror = function() {
-        alert("സർട്ടിഫിക്കറ്റ് ഇമേജ് ലോഡ് ചെയ്യാൻ സാധിച്ചില്ല. CERT_TEMPLATE_URL ശരിയാണോ എന്ന് പരിശോധിക്കുക.");
-      };
+      document.getElementById('canvasWrapper').classList.remove('hidden');
     }
 
     function downloadCertificate() {
